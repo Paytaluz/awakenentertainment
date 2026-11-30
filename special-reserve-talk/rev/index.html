@@ -672,7 +672,7 @@ h4{margin:0 0 8px;font-family:var(--serif);font-weight:700;font-size:23px;line-h
 <script>
 (() => {
   'use strict';
-  const SALT = 'En3mzY+nTh4dqq0A/Pyl7g==', ITER = 210000, VER = '2611281625', SK = 'srt_pass';
+  const SALT = '49/KlZkvFGvWvDpl/RWG8g==', ITER = 210000, VER = '2611301856', SK = 'srt_pass';
   const $ = id => document.getElementById(id);
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -770,6 +770,20 @@ h4{margin:0 0 8px;font-family:var(--serif);font-weight:700;font-size:23px;line-h
       if (cur && now.textContent !== cur.dataset.title) now.textContent = cur.dataset.title;
     };
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    // side rail + back to top
+    const rail = document.createElement('nav'); rail.className = 'rail'; rail.setAttribute('aria-label', 'Chapters');
+    const rch = chaps.filter(c => c.id !== 'top' && c.dataset.n && c.dataset.n !== '—' && /^\d\d · /.test(c.dataset.title));
+    rch.forEach(c => { const a = document.createElement('a'); a.href = '#' + c.id; a.innerHTML = '<span>' + c.dataset.title + '</span><i></i>'; rail.appendChild(a); });
+    document.body.appendChild(rail);
+    const top = document.createElement('a'); top.className = 'totop'; top.href = '#top'; top.setAttribute('aria-label', 'Back to top'); top.textContent = '↑'; document.body.appendChild(top);
+    const ra = [...rail.querySelectorAll('a')];
+    const onRail = () => {
+      const y = scrollY; rail.classList.toggle('show', y > innerHeight * .8); top.classList.toggle('show', y > innerHeight * 1.5);
+      let cur = null; for (const c of chaps) { if (c.getBoundingClientRect().top < innerHeight * .4) cur = c; }
+      let n = cur ? cur.dataset.n : null; ra.forEach((a, i) => a.classList.toggle('on', rch[i].dataset.n === n));
+      rail.classList.toggle('onlight', !!(cur && cur.classList.contains('light')));
+    };
+    addEventListener('scroll', onRail, { passive: true }); onRail();
     const rb = $('revealBtn'), back = $('revealBack'), idea = $('idea');
     if (rb) rb.addEventListener('click', () => { idea.classList.add('revealed'); idea.querySelectorAll('.bi-reveal img').forEach(loadImg); });
     if (back) back.addEventListener('click', () => idea.classList.remove('revealed'));
