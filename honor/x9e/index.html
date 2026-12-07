@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1c1428">
+<title>The National Test · HONOR X9e Series × Awaken Digital</title>
+<meta name="description" content="Private 360° launch proposal for HONOR Myanmar. Passcode required.">
+<meta property="og:title" content="The National Test · HONOR X9e Series × Awaken Digital">
+<meta property="og:description" content="Private 360° launch proposal. Passcode required.">
+<meta property="og:image" content="https://awakenentertainment.org/honor/x9e/img/mount.webp">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon.svg">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.55 "Inter","Helvetica Neue",Arial,sans-serif;color:#f6f1fa;-webkit-font-smoothing:antialiased;
+ background:radial-gradient(ellipse at 85% 110%,rgba(242,196,155,.28),transparent 55%),radial-gradient(ellipse at 0% 0%,rgba(91,63,140,.55),transparent 55%),linear-gradient(160deg,#1c1428,#251b36 60%,#2e2242)}
+.g{min-height:100%;display:grid;place-items:center;padding:24px}
+.c{width:100%;max-width:470px}
+.k{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#f2c49b;font-weight:700;margin-bottom:18px}
+h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+p{margin:0 0 30px;color:#d9cce8}
+form{display:flex;gap:10px}
+input{flex:1;min-width:0;font:inherit;font-size:17px;padding:15px 18px;border-radius:14px;border:1px solid rgba(217,204,232,.25);background:rgba(255,255,255,.06);color:#fff;outline:none}
+input:focus{border-color:#f2c49b}
+button{font:inherit;font-weight:700;padding:0 24px;border:0;border-radius:14px;background:#f2c49b;color:#1c1428;cursor:pointer}
+#err{min-height:24px;margin-top:14px;font-size:14px;color:#f2c49b}
+.f{margin-top:46px;font-size:12px;color:#b9a6d3;letter-spacing:.06em}
+.shake{animation:sh .4s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+</style>
+</head>
+<body>
+<div class="g"><div class="c">
+ <div class="k">HONOR Myanmar · X9e Series launch</div>
+ <h1>The National Test</h1>
+ <p>A private 360° launch proposal from Awaken Digital. Enter the passcode to open it.</p>
+ <form id="gf" autocomplete="off"><input id="pw" type="password" placeholder="Passcode" aria-label="Passcode" autocapitalize="off" spellcheck="false"><button type="submit">Open</button></form>
+ <div id="err" role="status"></div>
+ <div class="f">Confidential · Prepared for HONOR Myanmar · December 2026</div>
+</div></div>
+<script>
+(function(){
+const SALT='ZF0wvDFXrA6kioK74QQ4Yg==',ITER=210000,VER='2612070544',$=id=>document.getElementById(id);
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let pre=fetch('c.bin?v='+VER).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+async function unlock(pass){
+ if(!window.crypto||!crypto.subtle)throw new Error('This browser cannot open the proposal. Please use an up-to-date Chrome, Safari or Edge.');
+ const p=pass.trim().toLowerCase();
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(SALT),iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ let ab=await pre;
+ if(!ab){const r=await fetch('c.bin?v='+VER);ab=r.ok?await r.arrayBuffer():null;if(ab)pre=Promise.resolve(ab);}
+ if(!ab)throw new Error('The proposal could not be loaded. Please check the connection and try again.');
+ const buf=new Uint8Array(ab);let html;
+ try{html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12)));}
+ catch(e){throw new Error('That passcode is not right. Please check and try again.');}
+ try{sessionStorage.setItem('hxp',p);}catch(e){}
+ document.open();document.write(html);document.close();
+}
+$('gf').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='Opening…';
+ try{await unlock($('pw').value);}catch(er){$('err').textContent=er.message;const c=document.querySelector('.c');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');$('pw').select();}});
+let auto=null;try{auto=sessionStorage.getItem('hxp');}catch(e){}
+if(auto)unlock(auto).catch(()=>{try{sessionStorage.removeItem('hxp');}catch(e){}$('err').textContent='';});
+else setTimeout(()=>$('pw').focus(),300);
+})();
+</script>
+</body>
+</html>
