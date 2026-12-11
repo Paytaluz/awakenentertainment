@@ -18,7 +18,7 @@ html,body{margin:0;height:100%}
 body{font:16px/1.55 "Inter","Helvetica Neue",Arial,sans-serif;color:#f6f1fa;-webkit-font-smoothing:antialiased;
  background:radial-gradient(ellipse at 85% 110%,rgba(242,196,155,.28),transparent 55%),radial-gradient(ellipse at 0% 0%,rgba(91,63,140,.55),transparent 55%),linear-gradient(160deg,#1c1428,#251b36 60%,#2e2242)}
 .g{min-height:100%;display:grid;place-items:center;padding:24px}
-.c{width:100%;max-width:470px}
+.c{width:100%;max-width:min(470px,calc(100vw - 48px))}
 .k{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#f2c49b;font-weight:700;margin-bottom:18px}
 h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
 p{margin:0 0 30px;color:#d9cce8}
@@ -43,7 +43,7 @@ button{font:inherit;font-weight:700;padding:0 24px;border:0;border-radius:14px;b
 </div></div>
 <script>
 (function(){
-const SALT='MBOTr8sX/f97iU6xXWf0Ig==',ITER=210000,VER='2612110722',$=id=>document.getElementById(id);
+const SALT='MBOTr8sX/f97iU6xXWf0Ig==',ITER=210000,VER='2612110907',$=id=>document.getElementById(id);
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let pre=fetch('c.bin?v='+VER).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 async function unlock(pass){
@@ -64,7 +64,7 @@ $('gf').addEventListener('submit',async e=>{e.preventDefault();$('err').textCont
  try{await unlock($('pw').value);}catch(er){$('err').textContent=er.message;const c=document.querySelector('.c');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');$('pw').select();}});
 let auto=null;try{auto=sessionStorage.getItem('hxe');}catch(e){}
 if(auto)unlock(auto).catch(()=>{try{sessionStorage.removeItem('hxe');}catch(e){}$('err').textContent='';});
-else setTimeout(()=>$('pw').focus(),300);
+else setTimeout(()=>{const p=$('pw');if(p)p.focus();},300);
 })();
 </script>
 </body>
