@@ -86,7 +86,7 @@ html[lang=my] body { font-size: 17px; }
 .menubtn[aria-expanded=true] i:last-of-type { transform: translateY(-4px) rotate(-45deg); }
 
 /* Home stage: one scroll, four arrangements of the same packs */
-.stage { position: relative; height: 960vh; }
+.stage { position: relative; height: 1110vh; }
 .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; }
 .view { position: absolute; inset: 0; perspective: 1500px; }
 .world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
@@ -120,17 +120,19 @@ html[lang=my] .s-mid .big { max-width: 11em; }
 .s-brands .arrow svg { display: block; width: 100%; height: 100%; }
 .s-brands .ringbox { position: absolute; inset: 0; perspective: 1300px; }
 .s-brands .ring { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
-.strip { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.pack, .strip { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.pack { width: 0; height: 0; will-change: transform; }
 .strip i { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; background-repeat: no-repeat; }
-.strip i + i { transform: rotateY(180deg); }
-.s-brands .now { position: absolute; right: var(--gut); bottom: clamp(24px, 5vh, 52px); width: min(40vw, 560px); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.s-brands .now p { font-size: 19px; line-height: 1.35; text-wrap: balance; }
+.strip i + i { transform: rotateY(180deg); transition: opacity .35s; }
+.pack.solid .strip i + i { opacity: 0; }
+.s-brands .now { position: absolute; right: var(--gut); bottom: clamp(24px, 5vh, 52px); width: min(40vw, 560px); display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 8px 8px 8px 28px; border-radius: 99px; background: #fff; }
+.s-brands .now p { font-size: 18px; line-height: 1.35; text-wrap: balance; }
 html[lang=my] .s-brands .now p { font-size: 16px; line-height: 1.75; }
 .s-brands .now .btn { white-space: nowrap; flex: none; }
 .s-brands.tall { --row: min(14.2vw, 7.4vh); }
 .s-brands.tall .ruler { width: 22px; }
 .s-brands.tall .list { top: 92px; translate: none; left: calc(var(--gut) + 4px); }
-.s-brands.tall .now { left: var(--gut); width: auto; gap: 16px; }
+.s-brands.tall .now { left: 14px; right: 14px; bottom: 18px; width: auto; gap: 12px; padding-left: 22px; }
 .s-brands .brand { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; text-decoration: none; }
 .s-brands .brand .logo { height: clamp(44px, 5.2vw, 76px); width: auto; max-width: 78%; object-fit: contain; }
 .word { font-weight: 700; color: var(--red); font-size: clamp(34px, 4.2vw, 62px); line-height: 1.35; font-family: 'TB Myanmar', sans-serif; }
@@ -336,7 +338,7 @@ html[lang=my] .direct dd { font-size: 17px; line-height: 1.85; }
   .nav .home span { display: none; }
   .lang button { min-width: 40px; padding: 0 10px; font-size: 14px; }
   .listbtn { padding: 0 8px 0 14px; font-size: 15px; gap: 8px; }
-  .stage { height: 880vh; }
+  .stage { height: 1010vh; }
   .s-hero h1 { display: block; font-size: 18.4vw; top: 88px; line-height: .9; }
   .s-hero h1 span { display: block; }
   html[lang=my] .s-hero h1 { font-size: 11vw; line-height: 1.5; top: 80px; }
@@ -346,7 +348,8 @@ html[lang=my] .direct dd { font-size: 17px; line-height: 1.85; }
   .s-hero p { font-size: 18px; }
   html[lang=my] .s-hero p { font-size: 15px; }
   .s-shelf .txt { left: var(--gut); right: var(--gut); width: auto; top: auto; bottom: 28px; translate: none; gap: 16px; }
-  .s-brands .now p { font-size: 17px; } html[lang=my] .s-brands .now p { font-size: 14px; }
+  .s-brands .now p { font-size: 16px; line-height: 1.25; } html[lang=my] .s-brands .now p { font-size: 13px; line-height: 1.6; }
+  .s-brands .now .btn { padding: 10px 20px; min-height: 48px; }
   .headrow, .calc, .ximi, .person, .seven, .pair, .con, .direct { grid-template-columns: minmax(0, 1fr); }
   .person:nth-child(even) img { order: 0; }
   .pile { min-height: 330px; }

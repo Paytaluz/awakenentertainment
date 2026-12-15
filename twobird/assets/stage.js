@@ -1,5 +1,5 @@
 /* Home stage: the same packs, rearranged by scrolling.
-   rings -> thrown apart -> shop shelf -> brand list with a ring of its packs */
+   rings -> thrown apart -> shop shelf -> brand list, each brand with its own movement */
 (function () {
   var TB = window.TB, stage = document.querySelector('.stage');
   if (!stage) return;
@@ -40,40 +40,99 @@
   });
   var bars = [0, 1, 2, 3, 4].map(function () { var b = document.createElement('div'); b.className = 'bar'; world.appendChild(b); return b; });
 
-  /* brand list and its ring of curved packs */
-  var LEN = 860, LIST0 = 458, LIST1 = 846; // scroll units: one unit is about 1% of the screen height
-  var BR = TB.brands, SLOTS = 10, CUT = 6, strips = [], rows = [], on = -1, ang = 0, spin = 0, ringX = 0, ringY = 0, ringR = 0, rowH = 0, pack = 0, tall = false;
+  /* brand list. One set of packs, six ways of moving, one per brand */
+  var LEN = 1010, LIST0 = 475, LIST1 = 975; // scroll units: one unit is about 1% of the screen height
+  var BR = TB.brands, CARDS = 15, CUT = 6, deck = [], rows = [], on = -1, flow = 0, morph = 9, way = 1, ringX = 0, ringY = 0, ringR = 0, rowH = 0, pack = 0, tall = false, RW = 0, RH = 0, EYE = 1300;
   var ringbox = brands.querySelector('.ringbox'), ring = brands.querySelector('.ring'), arrow = brands.querySelector('.arrow'), ul = brands.querySelector('.rows'), now = brands.querySelector('.now'), ruler = brands.querySelector('.ruler'), ink = ruler.getContext('2d');
   var packs = BR.map(function (b) { return pool.filter(function (c) { return c.b === b.id; }).sort(function (x, y) { return x.j - y.j; }); });
-  for (var sl = 0; sl < SLOTS; sl++) for (var cu = 0; cu < CUT; cu++) {
-    var st = document.createElement('div'); st.className = 'strip'; st.innerHTML = '<i></i><i></i>'; ring.appendChild(st);
-    strips.push({ el: st, f: st.firstChild, k: st.lastChild, s: sl, j: cu, a: 0, side: 0, b: -1 });
+  for (var sl = 0; sl < CARDS; sl++) {
+    var cd = document.createElement('div'); cd.className = 'pack'; var parts = [];
+    for (var cu = 0; cu < CUT; cu++) { var st = document.createElement('div'); st.className = 'strip'; st.innerHTML = '<i></i><i></i>'; cd.appendChild(st); parts.push({ el: st, f: st.firstChild, k: st.lastChild }); }
+    ring.appendChild(cd);
+    deck.push({ el: cd, parts: parts, s: sl, b: -1, cut: 'v', bend: -9, side: 0, d: rand(), from: null, at: null });
   }
-  function dress(t, b) {
-    t.b = b;
-    var list = packs[b], c = list[t.s % list.length], im = c.el.firstChild, r = im.naturalWidth ? im.naturalWidth / im.naturalHeight : 1;
-    var w = r > 1 ? pack * r : pack, h = r > 1 ? pack : pack / r, x = (w - pack) / 2, y = -(h - pack) / 2;
-    [[t.f, t.j], [t.k, CUT - 1 - t.j]].forEach(function (q) {
-      q[0].style.backgroundColor = c.p.tint; q[0].style.backgroundImage = 'url("' + im.src + '")';
-      q[0].style.backgroundSize = w + 'px ' + h + 'px'; q[0].style.backgroundPosition = (-x - q[1] * pack / CUT) + 'px ' + y + 'px';
+  // which photo a pack carries; the last three are picked so a column never repeats itself
+  function photoFor(t, b) { var l = packs[b], i = t.s < 12 ? t.s : [4, 5, 3][t.s - 12]; return l[i % l.length]; }
+  // paint a pack: photo b, sliced upright ('v') or flat ('h') so it can curve either way
+  function dress(t, b, cut) {
+    t.b = b; t.cut = cut; t.bend = -9;
+    var c = photoFor(t, b), im = c.el.firstChild, r = im.naturalWidth ? im.naturalWidth / im.naturalHeight : 1, v = cut === 'v';
+    var w = r > 1 ? pack * r : pack, h = r > 1 ? pack : pack / r, x = -(w - pack) / 2, y = -(h - pack) / 2, thin = pack / CUT, lap = 3, cr = pack * .09 + 'px';
+    t.parts.forEach(function (q, j) {
+      var first = j === 0, last = j === CUT - 1, sw = v ? thin + lap : pack, sh = v ? pack : thin + lap;
+      q.el.style.width = sw + 'px'; q.el.style.height = sh + 'px'; q.el.style.margin = -sh / 2 + 'px 0 0 ' + -sw / 2 + 'px';
+      [[q.f, j], [q.k, v ? CUT - 1 - j : j]].forEach(function (z, back) {
+        var e = z[0].style; e.backgroundColor = c.p.tint; e.backgroundImage = 'url("' + im.src + '")'; e.backgroundSize = w + 'px ' + h + 'px';
+        e.backgroundPosition = v ? (x - z[1] * thin + lap / 2) + 'px ' + y + 'px' : x + 'px ' + (y - z[1] * thin + lap / 2) + 'px';
+        var tl, tr, bl, br;
+        if (v) { tl = bl = (back ? last : first) ? cr : 0; tr = br = (back ? first : last) ? cr : 0; } else { tl = tr = first ? cr : 0; bl = br = last ? cr : 0; }
+        e.borderRadius = tl + ' ' + tr + ' ' + br + ' ' + bl;
+      });
     });
   }
+  function curve(t, bend) {
+    if (Math.abs(bend - t.bend) < .004) return; t.bend = bend;
+    var flat = Math.abs(bend) < .01, r = flat ? 0 : pack / bend;
+    t.parts.forEach(function (q, j) {
+      var k = (j - (CUT - 1) / 2) / CUT, a = k * bend, off = flat ? k * pack : Math.sin(a) * r, z = flat ? 0 : (Math.cos(a) - 1) * r;
+      q.el.style.transform = t.cut === 'v' ? 'translate3d(' + off.toFixed(2) + 'px,0,' + z.toFixed(2) + 'px) rotateY(' + (a * D).toFixed(2) + 'deg)' : 'translate3d(0,' + off.toFixed(2) + 'px,' + z.toFixed(2) + 'px) rotateX(' + (-a * D).toFixed(2) + 'deg)';
+    });
+  }
+  function wrap(v, n) { return ((v % n) + n) % n; }
+  function pose(x, y, z, rx, ry, rz, size, bend, cut) { return { x: x, y: y, z: z, rx: rx, ry: ry, rz: rz, s: Math.max(.001, size / pack), b: bend || 0, cut: cut || 'v' }; }
+  var GONE = function () { return pose(0, 0, -200, 0, 0, 0, 0); };
+  // each returns where pack i sits right now; tilt is [rotateX, rotateY, rotateZ, depth] of the whole group
+  var MOVES = {
+    ximi: { // ring
+      tilt: function () { return [-13, 0, -9, -this.r() * .35]; },
+      c: function () { return tall ? Math.min(W * .215, RH * .34) : Math.min(RW * .238, RH * .27); }, r: function () { return 12 * this.c() * 1.1 / (2 * PI); },
+      at: function (i) { if (i > 11) return GONE(); var c = this.c(), R = this.r(), a = i / 12 * 2 * PI - flow * .5; return pose(Math.sin(a) * R, 0, Math.cos(a) * R, 0, a * D, 0, c, c / R); }
+    },
+    kido: { // wall, neighbours slide opposite ways
+      tilt: function () { return tall ? [0, 0, 0, 0] : [0, -9, 0, 0]; },
+      at: function (i) {
+        if (tall) { var h = Math.min(RH / 2.16, W * .36), row = i % 2, n = row ? 7 : 8, q = wrap(Math.floor(i / 2) + (row ? 1 : -1) * flow * .42, n); return pose((q - n / 2) * h * 1.07, (row - .5) * h * 1.07, 0, 0, 0, 0, h); }
+        var c = Math.max(H / 4, RW / 3.24), col = i % 3, p2 = wrap(Math.floor(i / 3) + (col === 1 ? 1 : -1) * flow * .42, 5);
+        return pose(W * .515 + (col + .5) * c * 1.07 - W / 2 - ringX, (p2 - 2.5) * c * 1.07 - ringY, 0, 0, 0, 0, c);
+      }
+    },
+    kiki: { // three reels
+      tilt: function () { return [-7, tall ? -14 : -22, 0, -this.c() * .85]; }, c: function () { return tall ? Math.min(W * .245, RH * .42) : Math.min(RW * .295, RH * .37); },
+      at: function (i) { var c = this.c(), R = 5 * c * 1.07 / (2 * PI), reel = i % 3, a = Math.floor(i / 3) / 5 * 2 * PI + (reel === 1 ? -1 : 1) * flow * (.5 + reel * .09) + reel * .5; a = a % (2 * PI); return pose((reel - 1) * c * 1.12, Math.sin(a) * R, Math.cos(a) * R, -a * D, 0, 0, c, c / R, 'h'); }
+    },
+    ardi: { // line-up with a large one in the middle
+      tilt: function () { return [-3, 0, 0, 0]; },
+      at: function (i) {
+        if (i > 11) return GONE(); var c = tall ? Math.min(W * .46, RH * .78) : Math.min(RW * .42, RH * .5), q = wrap(i - flow * .62 + 6, 12) - 6, m = Math.abs(q), g = q < 0 ? -1 : 1, near = Math.min(1, m), e = near * near * (3 - 2 * near);
+        return pose(g * (e * .86 + Math.max(0, m - 1) * .4) * c, 0, -e * c * .95 - Math.max(0, m - 1) * c * .3, 0, -g * e * 58, 0, c * (1 - range(m, 2.6, 3.6)), 0);
+      }
+    },
+    'two-birds': { // flock
+      tilt: function () { var w = Math.sin(flow * .55); return [-16, w * 10, w * 7, 0]; },
+      at: function (i) {
+        if (i > (tall ? 8 : 10)) return GONE(); var c = tall ? Math.min(W * .25, RH * .35) : Math.min(RW * .225, RH * .27), m = Math.ceil(i / 2), g = i % 2 ? -1 : 1, beat = Math.sin(time * 5.2 + flow * 2.4 - m * .75);
+        return pose(g * m * c * .6, c * (.72 - m * .36) - beat * c * .07, c * (.7 - m * .6), 0, -g * (m ? 12 : 0), 0, c, .25 + beat * .95);
+      }
+    },
+    mayway: { // production line
+      tilt: function () { return [-4, 0, 0, 0]; },
+      at: function (i) {
+        if (i > 11) return GONE();
+        // packs come forward along an S, then leave past the right edge of the screen
+        var c = tall ? Math.min(W * .34, RH * .48) : Math.min(RW * .33, RH * .4), q = wrap(i - flow * .7, 12), k = q / 12, turn = k * PI * 2.2 + .35, out = 1 - range(q, 0, 1.5);
+        return pose(Math.sin(turn) * c * (tall ? .75 : 1.05 + k * .7) + out * out * (W / 2 - ringX + c * 1.1), c * (.5 - k * 1.6), c * (.9 - k * 8), 0, Math.cos(turn) * 30 - out * 30, 0, c * (1 - range(q, 10.8, 12)));
+      }
+    }
+  };
   function fit() {
     tall = small || H > W * 1.1; brands.classList.toggle('tall', tall);
-    pack = tall ? Math.min(W * .27, H * .135) : Math.min(W * .132, H * .24);
-    ringR = SLOTS * pack * 1.1 / (2 * PI);
-    var across = pack / ringR, wide = pack / CUT + .8, cr = pack * .09 + 'px';
-    strips.forEach(function (t) {
-      t.a = t.s / SLOTS * 2 * PI + (t.j - (CUT - 1) / 2) * across / CUT;
-      t.el.style.cssText = 'width:' + wide + 'px;height:' + pack + 'px;margin:' + -pack / 2 + 'px 0 0 ' + -wide / 2 + 'px;transform:rotateY(' + t.a * D + 'deg) translateZ(' + ringR + 'px)';
-      var l = t.j === 0 ? cr : 0, r = t.j === CUT - 1 ? cr : 0;
-      t.f.style.borderRadius = l + ' ' + r + ' ' + r + ' ' + l; t.k.style.borderRadius = r + ' ' + l + ' ' + l + ' ' + r;
-      if (t.b >= 0) dress(t, t.b);
-    });
+    pack = tall ? Math.min(W * .32, H * .17) : Math.min(W * .15, H * .25);
     rowH = rows.length ? rows[0].parentNode.offsetHeight : 0;
-    if (tall) { var top = ul.offsetHeight + 92, end = H - 24 - now.offsetHeight; ringX = W * .02; ringY = (top + end) / 2 - H / 2; }
-    else { ringX = W * .245; ringY = -H * .015; }
+    if (tall) { var top = ul.offsetHeight + 92, end = H - 24 - now.offsetHeight; RW = W; RH = end - top; ringX = 0; ringY = (top + end) / 2 - H / 2; }
+    else { RW = W * .48; RH = H * .74; ringX = W * .245; ringY = -H * .01; }
+    ringR = pack * 1.8;
     ringbox.style.perspectiveOrigin = (W / 2 + ringX) + 'px ' + (H / 2 + ringY) + 'px';
+    deck.forEach(function (t) { if (t.b >= 0) dress(t, t.b, t.cut); });
     var dpr = Math.min(2, window.devicePixelRatio || 1); ruler.width = ruler.clientWidth * dpr; ruler.height = H * dpr; ink.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function label(b) { return b.word && TB.isMy() ? b.word : b.name; }
@@ -91,11 +150,12 @@
   }
   function choose(i, dir) {
     if (i === on) return;
-    if (on >= 0 && dir) spin = Math.max(-1.7 * PI, Math.min(1.7 * PI, spin + dir * 1.3 * PI));
+    if (on >= 0 && dir) { morph = 0; way = dir; tiltFrom = tiltAt; deck.forEach(function (t) { t.from = t.at; t.side = 0; t.done = false; }); }
     on = i;
     rows.forEach(function (r, k) { if (k === i) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current'); });
     caption();
   }
+  var tiltAt = [0, 0, 0, 0], tiltFrom = tiltAt;
   TB.onLang(function () {
     if (still) {
       ul.className = 'brands';
@@ -125,17 +185,32 @@
   function brandScene(u, dt, du, w3) {
     var bloom = ease(range(w3, .45, 1)), pos = dwell(range(u, LIST0, LIST1) * (BR.length - 1)), i = Math.round(pos);
     ringbox.style.opacity = bloom > .01 ? Math.min(1, bloom * 2).toFixed(3) : 0;
-    if (bloom <= .01) { spin = 0; choose(i, 0); strips.forEach(function (t) { if (t.b !== i) dress(t, i); t.side = 0; }); return; }
+    if (bloom <= .01) { choose(i, 0); morph = 9; deck.forEach(function (t) { if (t.b !== i) dress(t, i, MOVES[BR[i].id].at(t.s).cut); }); return; }
     choose(i, i > on ? 1 : -1);
-    var go = spin * (1 - Math.exp(-dt * 3.1)); spin -= go;
-    ang -= go + dt * .16 + du * .0085;
-    ring.style.transform = 'translate3d(' + (W / 2 + ringX).toFixed(1) + 'px,' + (H / 2 + ringY).toFixed(1) + 'px,' + (-ringR * .35).toFixed(1) + 'px) rotateZ(-9deg) rotateX(' + (-13 + py * 3).toFixed(2) + 'deg) rotateY(' + (ang * D + px * 5).toFixed(2) + 'deg) scale(' + (.15 + .85 * bloom).toFixed(3) + ')';
-    // a strip changes brand at the moment it is edge-on, so the swap is never seen
-    var view = 1300 + ringR * .35;
-    strips.forEach(function (t) {
-      var side = view * Math.cos(t.a + ang + px * .087) - ringR > 0 ? 1 : -1;
-      if (t.side && side !== t.side && t.b !== on) dress(t, on);
-      t.side = side;
+    flow += dt * .24 + du * .05; morph += dt / 1.25;
+    var move = MOVES[BR[on].id], g = move.tilt(), gk = ease(clamp(morph));
+    tiltAt = g.map(function (v, n) { return mix(tiltFrom[n], v, gk); });
+    var gx = tiltAt[0] + py * 3, gy = tiltAt[1] + px * 5, gz = tiltAt[2];
+    ring.style.transform = 'translate3d(' + (W / 2 + ringX).toFixed(1) + 'px,' + (H / 2 + ringY).toFixed(1) + 'px,' + tiltAt[3].toFixed(1) + 'px) rotateZ(' + gz.toFixed(2) + 'deg) rotateX(' + gx.toFixed(2) + 'deg) rotateY(' + gy.toFixed(2) + 'deg) scale(' + (.15 + .85 * bloom).toFixed(3) + ')';
+    // the viewer's position, seen from inside the tilted group
+    var ez = EYE - tiltAt[3], sx = Math.sin(gx / D), cx = Math.cos(gx / D), sy = Math.sin(gy / D), cy = Math.cos(gy / D), ey = ez * sx, e2 = ez * cx, ex = -e2 * sy, e3 = e2 * cy;
+    deck.forEach(function (t) {
+      var q = move.at(t.s), k = morph >= 1.5 || !t.from ? 1 : ease(clamp(morph * 1.5 - t.d * .5));
+      if (k < 1) {
+        var f = t.from, lift = Math.sin(PI * k), turn = Math.round((f.ry - q.ry) / 360) * 360, roll = Math.round((f.rx - q.rx) / 360) * 360;
+        var bend = k < .45 ? f.b * (1 - k / .45) : k > .55 ? q.b * (k - .55) / .45 : 0;
+        if (k >= .5 && t.cut !== q.cut) dress(t, t.b, q.cut);
+        q = { x: mix(f.x, q.x, k), y: mix(f.y, q.y, k), z: mix(f.z, q.z, k) - lift * pack * .7, rx: mix(f.rx - roll, q.rx, k), ry: mix(f.ry - turn, q.ry, k) + way * 360 * k, rz: mix(f.rz, q.rz, k), s: mix(f.s, q.s, k) * (1 - .18 * lift), b: bend, cut: t.cut };
+      } else if (t.cut !== q.cut) dress(t, t.b, q.cut);
+      // the photo changes while the pack is edge-on, so the swap is never seen
+      if (t.b !== on) {
+        var ry = q.ry / D, rx = q.rx / D, side = Math.sin(ry) * Math.cos(rx) * (ex - q.x) - Math.sin(rx) * (ey - q.y) + Math.cos(ry) * Math.cos(rx) * (e3 - q.z) > 0 ? 1 : -1;
+        if (k >= 1 || q.s < .02 || (t.side && side !== t.side)) dress(t, on, t.cut);
+        t.side = side;
+      }
+      t.at = q; curve(t, q.b); t.el.classList.toggle('solid', k >= 1 && q.cut === 'h');
+      t.el.style.transform = 'translate3d(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px,' + q.z.toFixed(1) + 'px) rotateY(' + q.ry.toFixed(2) + 'deg) rotateX(' + q.rx.toFixed(2) + 'deg) rotateZ(' + q.rz.toFixed(2) + 'deg) scale(' + q.s.toFixed(4) + ')';
+      t.el.style.visibility = q.s < .01 ? 'hidden' : '';
     });
     arrow.style.transform = 'translateY(' + (pos * rowH).toFixed(1) + 'px)';
     rows.forEach(function (r, k) { var d = Math.abs(k - pos); r.style.opacity = d < .5 ? 1 : Math.max(.2, .66 - .11 * d).toFixed(3); });
