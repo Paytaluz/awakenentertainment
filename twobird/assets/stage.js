@@ -304,7 +304,7 @@
   sm = progress();
   function frame(now) {
     requestAnimationFrame(frame);
-    var dt = Math.min(.05, (now - last) / 1000); last = now;
+    var dt = Math.min(.25, (now - last) / 1000); last = now;
     if (stage.getBoundingClientRect().bottom < -50) return;
     var s = progress();
     var was = sm; sm += (s - sm) * (1 - Math.exp(-dt * 6.5)); if (Math.abs(s - sm) < .05) sm = s;
