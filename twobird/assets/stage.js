@@ -48,8 +48,9 @@
   for (var sl = 0; sl < CARDS; sl++) {
     var cd = document.createElement('div'); cd.className = 'pack'; var parts = [];
     for (var cu = 0; cu < CUT; cu++) { var st = document.createElement('div'); st.className = 'strip'; st.innerHTML = '<i></i><i></i>'; cd.appendChild(st); parts.push({ el: st, f: st.firstChild, k: st.lastChild }); }
+    var wh = document.createElement('div'); wh.className = 'strip whole'; wh.innerHTML = '<i></i><i></i>'; cd.appendChild(wh);
     ring.appendChild(cd);
-    deck.push({ el: cd, parts: parts, s: sl, b: -1, cut: 'v', bend: -9, side: 0, d: rand(), from: null, at: null });
+    deck.push({ el: cd, whole: wh, parts: parts, s: sl, b: -1, cut: 'v', bend: -9, side: 0, d: rand(), from: null, at: null });
   }
   // which photo a pack carries; the last three are picked so a column never repeats itself
   function photoFor(t, b) { var l = packs[b], i = t.s < 12 ? t.s : [4, 5, 3][t.s - 12]; return l[i % l.length]; }
@@ -58,6 +59,9 @@
     t.b = b; t.cut = cut; t.bend = -9;
     var c = photoFor(t, b), im = c.el.firstChild, r = im.naturalWidth ? im.naturalWidth / im.naturalHeight : 1, v = cut === 'v';
     var w = r > 1 ? pack * r : pack, h = r > 1 ? pack : pack / r, x = -(w - pack) / 2, y = -(h - pack) / 2, thin = pack / CUT, lap = 3, cr = pack * .09 + 'px';
+    // one uncut copy, used whenever the pack is flat: far fewer pieces to draw
+    t.whole.style.cssText = 'width:' + pack + 'px;height:' + pack + 'px;margin:' + -pack / 2 + 'px 0 0 ' + -pack / 2 + 'px';
+    [t.whole.firstChild, t.whole.lastChild].forEach(function (n) { var e = n.style; e.backgroundColor = c.p.tint; e.backgroundImage = 'url("' + im.src + '")'; e.backgroundSize = w + 'px ' + h + 'px'; e.backgroundPosition = x + 'px ' + y + 'px'; e.borderRadius = cr; });
     t.parts.forEach(function (q, j) {
       var first = j === 0, last = j === CUT - 1, sw = v ? thin + lap : pack, sh = v ? pack : thin + lap;
       q.el.style.width = sw + 'px'; q.el.style.height = sh + 'px'; q.el.style.margin = -sh / 2 + 'px 0 0 ' + -sw / 2 + 'px';
@@ -73,8 +77,9 @@
   function curve(t, bend) {
     if (Math.abs(bend - t.bend) < .004) return; t.bend = bend;
     var flat = Math.abs(bend) < .01, r = flat ? 0 : pack / bend;
+    t.el.classList.toggle('flat', flat); if (flat) return;
     t.parts.forEach(function (q, j) {
-      var k = (j - (CUT - 1) / 2) / CUT, a = k * bend, off = flat ? k * pack : Math.sin(a) * r, z = flat ? 0 : (Math.cos(a) - 1) * r;
+      var k = (j - (CUT - 1) / 2) / CUT, a = k * bend, off = Math.sin(a) * r, z = (Math.cos(a) - 1) * r;
       q.el.style.transform = t.cut === 'v' ? 'translate3d(' + off.toFixed(2) + 'px,0,' + z.toFixed(2) + 'px) rotateY(' + (a * D).toFixed(2) + 'deg)' : 'translate3d(0,' + off.toFixed(2) + 'px,' + z.toFixed(2) + 'px) rotateX(' + (-a * D).toFixed(2) + 'deg)';
     });
   }

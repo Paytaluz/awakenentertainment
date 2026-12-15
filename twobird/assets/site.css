@@ -125,6 +125,8 @@ html[lang=my] .s-mid .big { max-width: 11em; }
 .strip i { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; background-repeat: no-repeat; }
 .strip i + i { transform: rotateY(180deg); transition: opacity .35s; }
 .pack.solid .strip i + i { opacity: 0; }
+.pack .whole, .pack.flat .strip { visibility: hidden; }
+.pack.flat .whole { visibility: inherit; }
 .s-brands .now { position: absolute; right: var(--gut); bottom: clamp(24px, 5vh, 52px); width: min(40vw, 560px); display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 8px 8px 8px 28px; border-radius: 99px; background: #fff; }
 .s-brands .now p { font-size: 18px; line-height: 1.35; text-wrap: balance; }
 html[lang=my] .s-brands .now p { font-size: 16px; line-height: 1.75; }
