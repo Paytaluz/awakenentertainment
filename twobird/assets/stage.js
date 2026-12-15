@@ -62,7 +62,7 @@
   }
   function size() {
     W = pin.clientWidth; H = pin.clientHeight; small = W < 760;
-    cw = small ? Math.min(W * .3, H * .17) : Math.max(112, Math.min(W * .135, H * .212, 220));
+    cw = small ? Math.min(W * .3, H * .17) : Math.max(112, Math.min(W * .135, H * .2, 220));
     R = small ? W * .56 : Math.min(W * .4, 700);
     cols = small ? 3 : 6; colW = small ? W / 3 : Math.min((W - 56) / 6, 270);
     fanS = small ? Math.min(.72, colW * .56 / cw) : colW * .7 / cw;
@@ -77,7 +77,7 @@
     var k = 1 - Math.pow(1 - clamp(intro * 1.5 - c.slot / c.n * .5), 4);
     var dir = c.ring ? -1 : 1, th = (c.slot + (c.ring ? .5 : 0)) / c.n * PI * 2 + dir * phase + (1 - k) * 2.2 * dir;
     var r = R * (.25 + .75 * k);
-    return { x: Math.sin(th) * r, y: (c.ring ? 1 : -1) * cw * .56 + H * (small ? .035 : .04), z: Math.cos(th) * r - R * .62, rx: 0, ry: th * D + dir * 24, rz: 0, s: .02 + .98 * k };
+    return { x: Math.sin(th) * r, y: (c.ring ? 1 : -1) * cw * .56 + H * (small ? .035 : .03), z: Math.cos(th) * r - R * .62, rx: 0, ry: th * D + dir * 24, rz: 0, s: .02 + .98 * k };
   }
   function B(c) {
     var f = Math.sin(time * .5 + c.d * 9) * 14;
