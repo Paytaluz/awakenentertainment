@@ -114,6 +114,7 @@
     prev: ['Previous product', 'ရှေ့တစ်ခု'],
     count: ['{n} products', 'ကုန်ပစ္စည်း {n} မျိုး'],
     count1: ['{n} product', 'ကုန်ပစ္စည်း {n} မျိုး'],
+    seeAll: ['See all {n}', '{n} အားလုံး ကြည့်ရန်'],
     kinds: ['{n} products', '{n} မျိုး'],
     kinds1: ['{n} product', '{n} မျိုး'],
     all: ['All', 'အားလုံး'],

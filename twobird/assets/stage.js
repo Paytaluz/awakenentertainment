@@ -1,5 +1,5 @@
 /* Home stage: the same packs, rearranged by scrolling.
-   rings -> thrown apart -> shop shelf -> six brand fans */
+   rings -> thrown apart -> shop shelf -> brand list with a ring of its packs */
 (function () {
   var TB = window.TB, stage = document.querySelector('.stage');
   if (!stage) return;
@@ -40,36 +40,114 @@
   });
   var bars = [0, 1, 2, 3, 4].map(function () { var b = document.createElement('div'); b.className = 'bar'; world.appendChild(b); return b; });
 
-  var brandEls = [];
-  TB.onLang(function () {
-    var box = brands.querySelector('.brands');
-    box.innerHTML = TB.brands.map(function (b) {
-      var n = TB.products.filter(function (p) { return p.brand === b.id; }).length;
-      return '<a class="brand" href="' + TB.root + 'products/?brand=' + b.id + '">' + TB.logoHTML(b) + '<span>' + TB.t(n === 1 ? 'kinds1' : 'kinds', n) + '</span></a>';
-    }).join('');
-    brandEls = Array.prototype.slice.call(box.children);
-    if (W) place();
-  });
-
-  var cols, colW, rowY, fanS;
-  function place() {
-    brandEls.forEach(function (el, k) {
-      var c = k % cols, r = Math.floor(k / cols), up = cw * fanS * .95;
-      var h = up + cw * fanS * .5 + (small ? 102 : 156);
-      el.style.width = colW - 8 + 'px'; el.style.height = h + 'px';
-      el.style.transform = 'translate(' + ((c - (cols - 1) / 2) * colW - (colW - 8) / 2) + 'px,' + (rowY[r] - up) + 'px)';
+  /* brand list and its ring of curved packs */
+  var LEN = 860, LIST0 = 458, LIST1 = 846; // scroll units: one unit is about 1% of the screen height
+  var BR = TB.brands, SLOTS = 10, CUT = 6, strips = [], rows = [], on = -1, ang = 0, spin = 0, ringX = 0, ringY = 0, ringR = 0, rowH = 0, pack = 0, tall = false;
+  var ringbox = brands.querySelector('.ringbox'), ring = brands.querySelector('.ring'), arrow = brands.querySelector('.arrow'), ul = brands.querySelector('.rows'), now = brands.querySelector('.now'), ruler = brands.querySelector('.ruler'), ink = ruler.getContext('2d');
+  var packs = BR.map(function (b) { return pool.filter(function (c) { return c.b === b.id; }).sort(function (x, y) { return x.j - y.j; }); });
+  for (var sl = 0; sl < SLOTS; sl++) for (var cu = 0; cu < CUT; cu++) {
+    var st = document.createElement('div'); st.className = 'strip'; st.innerHTML = '<i></i><i></i>'; ring.appendChild(st);
+    strips.push({ el: st, f: st.firstChild, k: st.lastChild, s: sl, j: cu, a: 0, side: 0, b: -1 });
+  }
+  function dress(t, b) {
+    t.b = b;
+    var list = packs[b], c = list[t.s % list.length], im = c.el.firstChild, r = im.naturalWidth ? im.naturalWidth / im.naturalHeight : 1;
+    var w = r > 1 ? pack * r : pack, h = r > 1 ? pack : pack / r, x = (w - pack) / 2, y = -(h - pack) / 2;
+    [[t.f, t.j], [t.k, CUT - 1 - t.j]].forEach(function (q) {
+      q[0].style.backgroundColor = c.p.tint; q[0].style.backgroundImage = 'url("' + im.src + '")';
+      q[0].style.backgroundSize = w + 'px ' + h + 'px'; q[0].style.backgroundPosition = (-x - q[1] * pack / CUT) + 'px ' + y + 'px';
     });
   }
+  function fit() {
+    tall = small || H > W * 1.1; brands.classList.toggle('tall', tall);
+    pack = tall ? Math.min(W * .27, H * .135) : Math.min(W * .132, H * .24);
+    ringR = SLOTS * pack * 1.1 / (2 * PI);
+    var across = pack / ringR, wide = pack / CUT + .8, cr = pack * .09 + 'px';
+    strips.forEach(function (t) {
+      t.a = t.s / SLOTS * 2 * PI + (t.j - (CUT - 1) / 2) * across / CUT;
+      t.el.style.cssText = 'width:' + wide + 'px;height:' + pack + 'px;margin:' + -pack / 2 + 'px 0 0 ' + -wide / 2 + 'px;transform:rotateY(' + t.a * D + 'deg) translateZ(' + ringR + 'px)';
+      var l = t.j === 0 ? cr : 0, r = t.j === CUT - 1 ? cr : 0;
+      t.f.style.borderRadius = l + ' ' + r + ' ' + r + ' ' + l; t.k.style.borderRadius = r + ' ' + l + ' ' + l + ' ' + r;
+      if (t.b >= 0) dress(t, t.b);
+    });
+    rowH = rows.length ? rows[0].parentNode.offsetHeight : 0;
+    if (tall) { var top = ul.offsetHeight + 92, end = H - 24 - now.offsetHeight; ringX = W * .02; ringY = (top + end) / 2 - H / 2; }
+    else { ringX = W * .245; ringY = -H * .015; }
+    ringbox.style.perspectiveOrigin = (W / 2 + ringX) + 'px ' + (H / 2 + ringY) + 'px';
+    var dpr = Math.min(2, window.devicePixelRatio || 1); ruler.width = ruler.clientWidth * dpr; ruler.height = H * dpr; ink.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function label(b) { return b.word && TB.isMy() ? b.word : b.name; }
+  function kinds(b) {
+    var seen = [], my = TB.isMy(), list = TB.products.filter(function (p) { return p.brand === b.id; });
+    list.forEach(function (p) { if (seen.indexOf(p.type) < 0) seen.push(p.type); });
+    var names = TB.types.filter(function (y) { return seen.indexOf(y[0]) > -1; }).map(function (y) { return my ? y[2] : y[1].toLowerCase(); });
+    return TB.t(list.length === 1 ? 'count1' : 'count', list.length) + (my ? '၊ ' : ': ') + names.join(my ? '၊ ' : ', ');
+  }
+  function caption() {
+    if (on < 0) return;
+    var b = BR[on], a = now.querySelector('a');
+    now.querySelector('p').textContent = kinds(b);
+    a.textContent = TB.t('seeAll', label(b)); a.href = TB.root + 'products/?brand=' + b.id;
+  }
+  function choose(i, dir) {
+    if (i === on) return;
+    if (on >= 0 && dir) spin = Math.max(-1.7 * PI, Math.min(1.7 * PI, spin + dir * 1.3 * PI));
+    on = i;
+    rows.forEach(function (r, k) { if (k === i) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current'); });
+    caption();
+  }
+  TB.onLang(function () {
+    if (still) {
+      ul.className = 'brands';
+      ul.innerHTML = BR.map(function (b) { var n = TB.products.filter(function (p) { return p.brand === b.id; }).length; return '<li><a class="brand" href="' + TB.root + 'products/?brand=' + b.id + '">' + TB.logoHTML(b) + '<span>' + TB.t(n === 1 ? 'kinds1' : 'kinds', n) + '</span></a></li>'; }).join('');
+      return;
+    }
+    ul.innerHTML = BR.map(function (b) {
+      var s = label(b), parts = s === b.word ? ['<span class="l my" style="--j:0;--r:0">' + s + '</span>'] : s.split('').map(function (ch, j) { return '<span class="l" style="--j:' + j + ';--r:' + (s.length - 1 - j) + '">' + ch + '</span>'; });
+      return '<li><button type="button" class="row" aria-label="' + s + '"><span aria-hidden="true">' + parts.join('') + '</span></button></li>';
+    }).join('');
+    rows = Array.prototype.slice.call(ul.querySelectorAll('.row'));
+    rows.forEach(function (r, i) {
+      if (i === on) r.setAttribute('aria-current', 'true');
+      r.addEventListener('click', function () { scrollTo({ top: stage.offsetTop + (LIST0 + i / (BR.length - 1) * (LIST1 - LIST0)) / LEN * (stage.offsetHeight - H), behavior: 'smooth' }); });
+    });
+    caption(); if (W) fit();
+  });
+  function drawRuler(pos, show) {
+    ink.clearRect(0, 0, 60, H); if (show <= 0) return;
+    var n = Math.round(H / 11), lead = tall ? 6 : 8, grow = tall ? 10 : 24, y0 = ul.getBoundingClientRect().top - pin.getBoundingClientRect().top + (pos + .5) * rowH;
+    for (var i = 0; i <= n; i++) {
+      var y = i * H / n, g = Math.exp(-Math.pow((y - y0) / (rowH * .62), 2));
+      ink.globalAlpha = show * (.22 + .78 * g); ink.fillStyle = g > .5 ? '#d81e18' : '#101d42'; ink.fillRect(0, y, lead + grow * g, 1);
+    }
+  }
+  function dwell(x) { var i = Math.floor(x), k = clamp((x - i - .2) / .6); return i + k * k * (3 - 2 * k); }
+  function brandScene(u, dt, du, w3) {
+    var bloom = ease(range(w3, .45, 1)), pos = dwell(range(u, LIST0, LIST1) * (BR.length - 1)), i = Math.round(pos);
+    ringbox.style.opacity = bloom > .01 ? Math.min(1, bloom * 2).toFixed(3) : 0;
+    if (bloom <= .01) { spin = 0; choose(i, 0); strips.forEach(function (t) { if (t.b !== i) dress(t, i); t.side = 0; }); return; }
+    choose(i, i > on ? 1 : -1);
+    var go = spin * (1 - Math.exp(-dt * 3.1)); spin -= go;
+    ang -= go + dt * .16 + du * .0085;
+    ring.style.transform = 'translate3d(' + (W / 2 + ringX).toFixed(1) + 'px,' + (H / 2 + ringY).toFixed(1) + 'px,' + (-ringR * .35).toFixed(1) + 'px) rotateZ(-9deg) rotateX(' + (-13 + py * 3).toFixed(2) + 'deg) rotateY(' + (ang * D + px * 5).toFixed(2) + 'deg) scale(' + (.15 + .85 * bloom).toFixed(3) + ')';
+    // a strip changes brand at the moment it is edge-on, so the swap is never seen
+    var view = 1300 + ringR * .35;
+    strips.forEach(function (t) {
+      var side = view * Math.cos(t.a + ang + px * .087) - ringR > 0 ? 1 : -1;
+      if (t.side && side !== t.side && t.b !== on) dress(t, on);
+      t.side = side;
+    });
+    arrow.style.transform = 'translateY(' + (pos * rowH).toFixed(1) + 'px)';
+    rows.forEach(function (r, k) { var d = Math.abs(k - pos); r.style.opacity = d < .5 ? 1 : Math.max(.2, .66 - .11 * d).toFixed(3); });
+  }
+
   function size() {
     W = pin.clientWidth; H = pin.clientHeight; small = W < 760;
     cw = small ? Math.min(W * .3, H * .17) : Math.max(112, Math.min(W * .135, H * .2, 220));
     R = small ? W * .56 : Math.min(W * .4, 700);
-    cols = small ? 3 : 6; colW = small ? W / 3 : Math.min((W - 56) / 6, 270);
-    fanS = small ? Math.min(.72, colW * .56 / cw) : colW * .7 / cw;
-    rowY = small ? [-H * .13, H * .2] : [H * .07];
     world.style.setProperty('--cw', cw + 'px');
     bars.forEach(function (b) { b.style.width = cw * 1.07 * 8 + 'px'; b.style.marginLeft = -cw * 1.07 * 4 + 'px'; });
-    place();
+    if (!still) fit();
   }
 
   var phase = 0, time = 0, sm = 0, intro = 0, px = 0, py = 0, tx = 0, ty = 0, o = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 };
@@ -86,13 +164,12 @@
   var tilt = 34 / D, rowsN = 5;
   function C(c, s) {
     var rows = small ? 4 : rowsN, per = Math.ceil(N / rows), col = Math.floor(c.i / rows), row = c.i % rows;
-    var lx = (col - (per - 1) / 2) * cw * 1.07 + (row % 2 ? 1 : -1) * (range(s, .5, .78) - .5) * cw * .5, ly = (row - (rows - 1) / 2) * cw * 1.17;
+    var lx = (col - (per - 1) / 2) * cw * 1.07 + (row % 2 ? 1 : -1) * (range(s, 260, 405) - .5) * cw * .5, ly = (row - (rows - 1) / 2) * cw * 1.17;
     return { x: lx * Math.cos(tilt) - (small ? W * .04 : W * .385), y: ly - (small ? H * .2 : 0), z: -lx * Math.sin(tilt) + (small ? -80 : 60), rx: 0, ry: tilt * D, rz: 0, s: 1 };
   }
   function Dd(c) {
-    var k = c.bi, col = k % cols, row = Math.floor(k / cols);
-    var sp = Math.min(9, 34 / Math.max(1, c.m - 1)), a = (c.j - (c.m - 1) / 2) * sp / D, L = cw * fanS * 1.5;
-    return { x: (col - (cols - 1) / 2) * colW + Math.sin(a) * L * .55, y: rowY[row] + (1 - Math.cos(a)) * L, z: c.j * 2.5, rx: 0, ry: 0, rz: a * D, s: fanS };
+    var th = c.i / N * PI * 2;
+    return { x: ringX + Math.sin(th) * ringR * .5, y: ringY, z: Math.cos(th) * ringR * .5 - ringR * .35, rx: 0, ry: 120, rz: -9, s: .01 };
   }
   function blend(a, b, k) { o.x = mix(a.x, b.x, k); o.y = mix(a.y, b.y, k); o.z = mix(a.z, b.z, k); o.rx = mix(a.rx, b.rx, k); o.ry = mix(a.ry, b.ry, k); o.rz = mix(a.rz, b.rz, k); o.s = mix(a.s, b.s, k); return { x: o.x, y: o.y, z: o.z, rx: o.rx, ry: o.ry, rz: o.rz, s: o.s }; }
   function local(w, d) { return ease(clamp(w * 1.5 - d * .5)); }
@@ -100,14 +177,14 @@
   function scene(el, v, dy) { el.style.opacity = v.toFixed(3); el.style.transform = dy ? 'translateY(' + dy.toFixed(1) + 'px)' : 'none'; el.classList.toggle('on', v > .5); }
 
   function draw(s) {
-    var w1 = range(s, .12, .33), w2 = range(s, .41, .60), w3 = range(s, .71, .90);
+    var w1 = range(s, 62, 172), w2 = range(s, 213, 312), w3 = range(s, 362, 446);
     var tip = -11 * (1 - ease(clamp(w1 * 1.4)));
     world.style.transform = 'rotateX(' + (tip + py * 3 * (1 - w3)).toFixed(2) + 'deg) rotateY(' + (px * 4 * (1 - w3)).toFixed(2) + 'deg)';
     pool.forEach(function (c) {
       var q;
       if (w1 <= 0) { q = A(c); c.turn = Math.round(q.ry / 360) * 360; }
       else {
-        var e1 = local(w1, c.d), e2 = local(w2, c.slot / c.n), e3 = local(w3, c.bi / 6 * .7 + c.d * .3);
+        var e1 = local(w1, c.d), e2 = local(w2, c.slot / c.n), e3 = local(w3, c.d);
         if (e3 >= 1) q = Dd(c);
         else {
           if (e2 >= 1) q = C(c, s);
@@ -124,11 +201,13 @@
       b.style.opacity = r < rows ? bo.toFixed(3) : 0;
       b.style.transform = 'translate3d(' + (small ? -W * .04 : -W * .385).toFixed(1) + 'px,' + ((r - (rows - 1) / 2) * cw * 1.17 + cw * .515 - (small ? H * .2 : 0)).toFixed(1) + 'px,' + (small ? -80 : 60) + 'px) rotateY(' + (tilt * D) + 'deg)';
     });
-    var a = 1 - range(s, .10, .19), b = range(s, .25, .33) * (1 - range(s, .42, .49)), c2 = range(s, .54, .61) * (1 - range(s, .71, .77)), d = range(s, .85, .92);
-    scene(hero, a, -(1 - a) * 60); scene(mid, b, (1 - range(s, .25, .33)) * 40 - range(s, .42, .49) * 40); scene(shelf, c2, (1 - range(s, .54, .61)) * 40); scene(brands, d, 0);
+    var a = 1 - range(s, 52, 99), b = range(s, 130, 172) * (1 - range(s, 218, 255)), c2 = range(s, 281, 317) * (1 - range(s, 366, 396)), d = range(s, 414, 446);
+    scene(hero, a, -(1 - a) * 60); scene(mid, b, (1 - range(s, 130, 172)) * 40 - range(s, 218, 255) * 40); scene(shelf, c2, (1 - range(s, 281, 317)) * 40); scene(brands, d, 0);
+    world.style.visibility = w3 >= 1 ? 'hidden' : 'visible';
+    return w3;
   }
 
-  function progress() { var r = stage.getBoundingClientRect(); return clamp(-r.top / (r.height - H)); }
+  function progress() { var r = stage.getBoundingClientRect(); return clamp(-r.top / (r.height - H)) * LEN; }
   size();
 
   if (still) {
@@ -142,7 +221,7 @@
   addEventListener('resize', size);
   addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { tx = e.clientX / innerWidth * 2 - 1; ty = 1 - e.clientY / innerHeight * 2; } }, { passive: true });
   // keyboard users: bring a scene into view when something inside it is focused
-  [[hero, 0], [shelf, .66], [brands, 1]].forEach(function (z) {
+  [[hero, 0], [shelf, 340 / LEN], [brands, 470 / LEN]].forEach(function (z) {
     z[0].addEventListener('focusin', function () { if (!z[0].classList.contains('on')) scrollTo(0, stage.offsetTop + z[1] * (stage.offsetHeight - H)); });
   });
 
@@ -153,11 +232,11 @@
     var dt = Math.min(.05, (now - last) / 1000); last = now;
     if (stage.getBoundingClientRect().bottom < -50) return;
     var s = progress();
-    sm += (s - sm) * (1 - Math.exp(-dt * 9)); if (Math.abs(s - sm) < .0002) sm = s;
+    var was = sm; sm += (s - sm) * (1 - Math.exp(-dt * 6.5)); if (Math.abs(s - sm) < .05) sm = s;
     intro = clamp((now - begun) / 1700);
-    time += dt; phase += dt * .16 * (1 - clamp(range(sm, .10, .16)));
+    time += dt; phase += dt * .16 * (1 - clamp(range(sm, 52, 83)));
     px += (tx - px) * Math.min(1, dt * 4); py += (ty - py) * Math.min(1, dt * 4);
-    draw(sm);
+    var w3 = draw(sm); brandScene(sm, dt, sm - was, w3); drawRuler(dwell(range(sm, LIST0, LIST1) * (BR.length - 1)), range(sm, 414, 446));
   }
   requestAnimationFrame(frame);
 })();
