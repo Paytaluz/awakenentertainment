@@ -110,7 +110,7 @@
     'two-birds': { // flock
       tilt: function () { var w = Math.sin(flow * .55); return [-16, w * 10, w * 7, 0]; },
       at: function (i) {
-        if (i > (tall ? 8 : 10)) return GONE(); var c = tall ? Math.min(W * .25, RH * .35) : Math.min(RW * .225, RH * .27), m = Math.ceil(i / 2), g = i % 2 ? -1 : 1, beat = Math.sin(time * 5.2 + flow * 2.4 - m * .75);
+        if (i > (tall ? 8 : 10)) return GONE(); var c = tall ? Math.min(W * .22, RH * .285) : Math.min(RW * .225, RH * .27), m = Math.ceil(i / 2), g = i % 2 ? -1 : 1, beat = Math.sin(time * 5.2 + flow * 2.4 - m * .75);
         return pose(g * m * c * .6, c * (.72 - m * .36) - beat * c * .07, c * (.7 - m * .6), 0, -g * (m ? 12 : 0), 0, c, .25 + beat * .95);
       }
     },
