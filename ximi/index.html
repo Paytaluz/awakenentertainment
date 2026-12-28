@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#5a1230">
+<title>Ximi Jelly social media · Awaken</title>
+<meta name="description" content="Private social media summary, report and content calendar for Ximi Jelly. Passcode required.">
+<meta property="og:title" content="Ximi Jelly social media · Awaken">
+<meta property="og:description" content="Summary, report and content calendar. Passcode required.">
+<meta property="og:image" content="https://awakenentertainment.org/ximi/img/ximi.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon.svg">
+<style>
+@font-face{font-family:"Baloo 2";font-weight:400 800;font-display:swap;src:url(fonts/baloo2.woff2) format('woff2')}
+@font-face{font-family:"Nunito Sans";font-weight:200 1000;font-display:swap;src:url(fonts/nunito-sans.woff2) format('woff2')}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:17px/1.55 "Nunito Sans",system-ui,sans-serif;color:#3b0f22;background:linear-gradient(180deg,#ffe3da,#ffc3b8);-webkit-font-smoothing:antialiased}
+.g{min-height:100%;display:grid;place-items:center;padding:24px}
+.c{width:100%;max-width:min(460px,calc(100vw - 48px))}
+img{width:230px;display:block;margin-bottom:30px}
+h1{font:600 clamp(32px,7vw,46px)/1.05 "Baloo 2",sans-serif;margin:0 0 12px}
+p{margin:0 0 28px;color:#663344}
+form{display:flex;gap:10px}
+input{flex:1;min-width:0;font:inherit;padding:14px 20px;border-radius:99px;border:2px solid transparent;background:#fff;color:#3b0f22;outline:none}
+input:focus{border-color:#5a1230}
+button{font:inherit;font-weight:800;padding:0 26px;border:0;border-radius:99px;background:#d22d24;color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid #5a1230;outline-offset:2px}
+#err{min-height:26px;margin-top:14px;font-size:15px;color:#8c1712}
+.f{margin-top:34px;font-size:14px;color:#663344}
+</style>
+</head>
+<body>
+<div class="g"><div class="c">
+ <img src="img/ximi.webp" alt="Ximi">
+ <h1>Social media report and calendar</h1>
+ <p>Private page for the Ximi Jelly team. Enter the passcode to open it.</p>
+ <form id="gf" autocomplete="off"><input id="pw" type="password" placeholder="Passcode" aria-label="Passcode" autocapitalize="off" spellcheck="false"><button type="submit">Open</button></form>
+ <div id="err" role="status"></div>
+ <div class="f">Prepared by Awaken Entertainment</div>
+</div></div>
+<script>
+(function(){
+const SALT='mzJnOmGOS5vh3PoTMRXong==',ITER=210000,VER='261228122855',$=id=>document.getElementById(id);
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let pre=fetch('c.bin?v='+VER).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+async function unlock(pass){
+ if(!window.crypto||!crypto.subtle)throw new Error('This browser cannot open the page. Please use an up-to-date Chrome, Safari or Edge.');
+ const p=pass.trim().toLowerCase();
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(SALT),iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ let ab=await pre;
+ if(!ab){const r=await fetch('c.bin?v='+VER);ab=r.ok?await r.arrayBuffer():null;if(ab)pre=Promise.resolve(ab);}
+ if(!ab)throw new Error('The page could not be loaded. Please check the connection and try again.');
+ const buf=new Uint8Array(ab);let html;
+ try{html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12)));}
+ catch(e){throw new Error('That passcode is not right. Please check and try again.');}
+ try{sessionStorage.setItem('xmp',p);}catch(e){}
+ document.open();document.write(html);document.close();
+}
+$('gf').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='Opening…';
+ try{await unlock($('pw').value);}catch(er){$('err').textContent=er.message;$('pw').select();}});
+let auto=null;try{auto=sessionStorage.getItem('xmp');}catch(e){}
+if(auto)unlock(auto).catch(()=>{try{sessionStorage.removeItem('xmp');}catch(e){}});
+else setTimeout(()=>{const p=$('pw');if(p)p.focus();},300);
+})();
+</script>
+</body>
+</html>
